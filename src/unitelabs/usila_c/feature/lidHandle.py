@@ -344,3 +344,162 @@ class LIDFeature(sila.Feature):
             err_msg = f"通信异常:{e!s}"
             intermediate.send(err_msg)
             return CommandResult.from_dict(False, err_msg, {})
+
+    @sila.ObservableCommand(name="DetectLiquidLevel", errors=[DeviceCommandError])
+    async def DetectLiquidLevel(
+        self,
+        *,
+        SafePosition: Position3D,
+        ProbeSpeed: float,
+        MaxProbeDepth: float,
+        timeout: int = 10,
+        status: sila.Status,
+        intermediate: sila.Intermediate[str],
+    ) -> CommandResult:
+        """
+        检测液位。
+
+        .. parameter:: SafePosition: 安全位置（逻辑坐标，单位 mm）
+        .. parameter:: ProbeSpeed: 探针速度（单位 mm/s）
+        .. parameter:: MaxProbeDepth: 最大探针深度（单位 mm）
+
+        Errors:
+            DeviceCommandError: 设备底层命令执行失败
+        """
+        try:
+            intermediate.send("开始检测液位")
+
+            uds = await self._get_uds()
+
+            req_params = {
+                "target_position": {"x": SafePosition.x, "y": SafePosition.y, "z": SafePosition.z},
+                "probe_speed": ProbeSpeed,
+                "max_probe_depth": MaxProbeDepth,
+            }
+
+            intermediate.send("下发检测液位指令至下位机")
+
+            # 拿到CommandExecution对象
+            cmd_exec = status.command_execution
+
+            # 单次命令的CommandExecutionUUID（uuid.UUID对象）
+            exec_uuid = cmd_exec.command_execution_uuid
+
+            # 转为字符串，用于UDS、日志、下位机通信
+            exec_uuid_str = str(exec_uuid)
+
+            intermediate.send(f"当前命令ExecutionUUID: {exec_uuid_str}")
+
+            resp = await uds.send_request(cmd="move_multi9", params=req_params, uuid=exec_uuid_str, timeout=timeout)
+            ret_code = resp.get("code", -1)
+            pos = resp.get("position", {})
+
+            if ret_code != 0:
+                err_msg = resp.get("msg", "DetectLiquidLevel command failed")
+                raise DeviceCommandError(f"DetectLiquidLevel fail, code={ret_code}, msg={err_msg}")
+
+            intermediate.send("液位检测完成")
+
+            return CommandResult.from_dict(
+                success=True,
+                message="液位检测完成",
+                data={
+                    "safe_position_x": str(SafePosition.x),
+                    "safe_position_y": str(SafePosition.y),
+                    "safe_position_z": str(pos),
+                    "probe_speed": str(ProbeSpeed),
+                    "max_probe_depth": str(MaxProbeDepth),
+                },
+            )
+
+        except asyncio.CancelledError:
+            raise
+        except DeviceCommandError as e:
+            intermediate.send(f"液位检测失败:{e!s}")
+            return CommandResult.from_dict(False, str(e), {})
+        except Exception as e:
+            logger.exception("DetectLiquidLevel exception")
+            err_msg = f"通信异常:{e!s}"
+            intermediate.send(err_msg)
+            return CommandResult.from_dict(False, err_msg, {})
+
+    @sila.ObservableCommand(name="AspirateAtLevel", errors=[DeviceCommandError])
+    async def AspirateAtLevel(
+        self,
+        *,
+        TargetPosition: Position3D,
+        Volume: float,
+        AspirateSpeed: float,
+        ImmersionDepth: float,
+        timeout: int = 10,
+        status: sila.Status,
+        intermediate: sila.Intermediate[str],
+    ) -> CommandResult:
+        """
+        按液面高度吸液。
+
+        .. parameter:: TargetPosition: 退Tip位置（逻辑坐标，单位 mm）
+        .. parameter:: Volume: 吸液量（单位 μL）
+        .. parameter:: AspirateSpeed: 吸液速度（单位 mm/s）
+        .. parameter:: ImmersionDepth: 浸入深度（单位 mm）
+
+        Errors:
+            DeviceCommandError: 设备底层命令执行失败
+        """
+        try:
+            intermediate.send("开始退Tip头")
+
+            uds = await self._get_uds()
+
+            req_params = {
+                "tip_position": {"x": TargetPosition.x, "y": TargetPosition.y, "z": TargetPosition.z},
+                "volume": Volume,
+                "aspirate_speed": AspirateSpeed,
+                "immersion_depth": ImmersionDepth,
+            }
+
+            intermediate.send("下发退Tip指令至下位机")
+
+            # 拿到CommandExecution对象
+            cmd_exec = status.command_execution
+
+            # 单次命令的CommandExecutionUUID（uuid.UUID对象）
+            exec_uuid = cmd_exec.command_execution_uuid
+
+            # 转为字符串，用于UDS、日志、下位机通信
+            exec_uuid_str = str(exec_uuid)
+
+            intermediate.send(f"当前命令ExecutionUUID: {exec_uuid_str}")
+
+            resp = await uds.send_request(cmd="move_multi10", params=req_params, uuid=exec_uuid_str, timeout=timeout)
+            ret_code = resp.get("code", -1)
+
+            if ret_code != 0:
+                err_msg = resp.get("msg", "AspirateAtLevel command failed")
+                raise DeviceCommandError(f"AspirateAtLevel fail, code={ret_code}, msg={err_msg}")
+
+            intermediate.send("Tip头退出完成")
+
+            return CommandResult.from_dict(
+                success=True,
+                message="Tip头退出完成",
+                data={
+                    "target_position_x": str(TargetPosition.x),
+                    "target_position_y": str(TargetPosition.y),
+                    "target_position_z": str(TargetPosition.z),
+                    "volume": str(Volume),
+                    "aspirate_speed": str(AspirateSpeed),
+                    "immersion_depth": str(ImmersionDepth),
+                },
+            )
+
+        except asyncio.CancelledError:
+            raise
+        except DeviceCommandError as e:
+            intermediate.send(f"Tip头退出失败:{e!s}")
+            return CommandResult.from_dict(False, str(e), {})
+        except Exception as e:
+            logger.exception("EjectTip exception")
+            err_msg = f"通信异常:{e!s}"
+            intermediate.send(err_msg)
+            return CommandResult.from_dict(False, err_msg, {})
