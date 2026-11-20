@@ -392,7 +392,8 @@ class LIDFeature(sila.Feature):
 
             resp = await uds.send_request(cmd="move_multi9", params=req_params, uuid=exec_uuid_str, timeout=timeout)
             ret_code = resp.get("code", -1)
-            pos = resp.get("position", {})
+            result = resp.get("result", {})
+            pos = result.get("pos_liquid", {})
 
             if ret_code != 0:
                 err_msg = resp.get("msg", "DetectLiquidLevel command failed")
@@ -404,11 +405,7 @@ class LIDFeature(sila.Feature):
                 success=True,
                 message="液位检测完成",
                 data={
-                    "safe_position_x": str(SafePosition.x),
-                    "safe_position_y": str(SafePosition.y),
-                    "safe_position_z": str(pos),
-                    "probe_speed": str(ProbeSpeed),
-                    "max_probe_depth": str(MaxProbeDepth),
+                    "pos_liquid": str(pos),
                 },
             )
 
