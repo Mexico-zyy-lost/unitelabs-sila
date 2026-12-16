@@ -104,8 +104,8 @@ class FFQFeature(sila.Feature):
                     "x": load_position.x,
                     "y": load_position.y,
                     "z": load_position.z,
-                    "typ": type,
-                }
+                },
+                "typ": type,
             }
             resp = await uds.send_request(cmd="move_multi1", params=req_params, uuid=exec_uuid_str, timeout=timeout)
             ret_code = resp.get("code", -1)
