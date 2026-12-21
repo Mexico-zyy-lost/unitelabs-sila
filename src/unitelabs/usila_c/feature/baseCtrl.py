@@ -361,6 +361,96 @@ class DeviceBaseFeature(sila.Feature):
             logger.exception("initial exception")
             raise DeviceCommandError(f"通信异常:{e!s}") from e
 
+    @sila.ObservableCommand(name="initial_adp", errors=[DeviceCommandError])
+    async def InitializeADP(
+        self,
+        *,
+        timeout: int = 10,
+        status: sila.Status,
+        intermediate: sila.Intermediate[str],
+    ) -> CommandResult:
+        """执行 ADP 初始化"""
+        try:
+            intermediate.send("开始执行 ADP 初始化")
+
+            uds = await self._get_uds()
+            resp = await uds.send_request(cmd="initial_adp", params={}, timeout=timeout)
+            ret_code = resp.get("code", -1)
+
+            if ret_code != 0:
+                err_msg = resp.get("msg", "initial_adp command failed")
+                raise DeviceCommandError(f"initial_adp fail, code={ret_code}, msg={err_msg}")
+
+            intermediate.send("ADP 初始化完成")
+            return CommandResult.from_dict(True, "ADP 初始化完成", {})
+        except asyncio.CancelledError:
+            raise
+        except DeviceCommandError as e:
+            raise e
+        except Exception as e:
+            logger.exception("initial_adp exception")
+            raise DeviceCommandError(f"通信异常:{e!s}") from e
+
+    @sila.ObservableCommand(name="initial_ffq", errors=[DeviceCommandError])
+    async def InitializeFFQ(
+        self,
+        *,
+        timeout: int = 10,
+        status: sila.Status,
+        intermediate: sila.Intermediate[str],
+    ) -> CommandResult:
+        """执行 FFQ 初始化"""
+        try:
+            intermediate.send("开始执行 FFQ 初始化")
+
+            uds = await self._get_uds()
+            resp = await uds.send_request(cmd="initial_ffq", params={}, timeout=timeout)
+            ret_code = resp.get("code", -1)
+
+            if ret_code != 0:
+                err_msg = resp.get("msg", "initial_ffq command failed")
+                raise DeviceCommandError(f"initial_ffq fail, code={ret_code}, msg={err_msg}")
+
+            intermediate.send("FFQ 初始化完成")
+            return CommandResult.from_dict(True, "FFQ 初始化完成", {})
+        except asyncio.CancelledError:
+            raise
+        except DeviceCommandError as e:
+            raise e
+        except Exception as e:
+            logger.exception("initial_ffq exception")
+            raise DeviceCommandError(f"通信异常:{e!s}") from e
+
+    @sila.ObservableCommand(name="initial_clamp", errors=[DeviceCommandError])
+    async def InitializeCLAMP(
+        self,
+        *,
+        timeout: int = 10,
+        status: sila.Status,
+        intermediate: sila.Intermediate[str],
+    ) -> CommandResult:
+        """执行 CLAMP 初始化"""
+        try:
+            intermediate.send("开始执行 CLAMP 初始化")
+
+            uds = await self._get_uds()
+            resp = await uds.send_request(cmd="initial_clamp", params={}, timeout=timeout)
+            ret_code = resp.get("code", -1)
+
+            if ret_code != 0:
+                err_msg = resp.get("msg", "initial_clamp command failed")
+                raise DeviceCommandError(f"initial_clamp fail, code={ret_code}, msg={err_msg}")
+
+            intermediate.send("CLAMP 初始化完成")
+            return CommandResult.from_dict(True, "CLAMP 初始化完成", {})
+        except asyncio.CancelledError:
+            raise
+        except DeviceCommandError as e:
+            raise e
+        except Exception as e:
+            logger.exception("initial_clamp exception")
+            raise DeviceCommandError(f"通信异常:{e!s}") from e
+
     @sila.UnobservableCommand(name="EmergencyStop")
     async def EmergencyStop(self, *, timeout: int = 10) -> CommandResult:
         """立即停止所有运动，进入安全状态"""
