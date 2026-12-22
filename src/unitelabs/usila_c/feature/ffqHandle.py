@@ -72,6 +72,7 @@ class FFQFeature(sila.Feature):
         *,
         load_position: Position3D,
         type: int = 1,
+        z1: float = 0.0,
         timeout: int = 10,
         status: sila.Status,
         intermediate: sila.Intermediate[str],
@@ -106,6 +107,7 @@ class FFQFeature(sila.Feature):
                     "z": load_position.z,
                 },
                 "typ": type,
+                "z1": z1,
             }
             resp = await uds.send_request(cmd="move_multi1", params=req_params, uuid=exec_uuid_str, timeout=timeout)
             ret_code = resp.get("code", -1)
